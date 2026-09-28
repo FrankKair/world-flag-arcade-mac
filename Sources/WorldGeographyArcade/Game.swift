@@ -18,6 +18,9 @@ final class Game {
     private(set) var highScore = 0
     private(set) var currentRound: Round?
     private(set) var lastResult: AnswerResult = .none
+    private(set) var isComplete = false
+
+    var totalCountries: Int { countries.count }
 
     init() {
         loadCountries()
@@ -35,23 +38,27 @@ final class Game {
     }
 
     func nextRound() {
+        guard !isComplete else { return }
         guard countries.count >= 4 else { return }
-        if seen.count > countries.count - 4 {
-            seen.removeAll()
+        let available = countries.filter { !seen.contains($0.code) }
+        guard let answer = available.randomElement() else {
+            isComplete = true
+            currentRound = nil
+            lastResult = .none
+            return
         }
 
-        let available = countries.filter { !seen.contains($0.code) }.shuffled()
-        let options = Array(available.prefix(4))
-        guard let answer = options.randomElement() else { return }
+        let distractors = countries.filter { $0.code != answer.code }.shuffled().prefix(3)
+        let options = ([answer] + distractors).shuffled()
 
-        seen.insert(answer.code)
         currentRound = Round(options: options, answer: answer)
         lastResult = .none
     }
 
     func submit(code: String) {
-        guard let round = currentRound else { return }
+        guard lastResult == .none, let round = currentRound else { return }
         if code == round.answer.code {
+            seen.insert(round.answer.code)
             score += 1
             highScore = max(highScore, score)
             lastResult = .correct
@@ -60,5 +67,12 @@ final class Game {
             seen.removeAll()
             lastResult = .wrong
         }
+    }
+
+    func restart() {
+        score = 0
+        seen.removeAll()
+        isComplete = false
+        nextRound()
     }
 }

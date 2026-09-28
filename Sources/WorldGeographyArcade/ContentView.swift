@@ -9,7 +9,9 @@ struct ContentView: View {
 
             Spacer()
 
-            if let round = game.currentRound {
+            if game.isComplete {
+                completion
+            } else if let round = game.currentRound {
                 question(round: round)
                 flagGrid(round: round)
             }
@@ -22,6 +24,27 @@ struct ContentView: View {
     }
 
     // MARK: - Subviews
+
+    private var completion: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "trophy.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(.yellow)
+
+            Text("You got every flag!")
+                .font(.largeTitle.bold())
+
+            Text("All \(game.totalCountries) countries correct. Well done!")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+
+            Button("Play Again") {
+                withAnimation { game.restart() }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+    }
 
     private var header: some View {
         HStack {

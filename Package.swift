@@ -8,6 +8,10 @@ let package = Package(
         .executableTarget(
             name: "WorldGeographyArcade",
             resources: [.process("Resources")]
+        ),
+        .testTarget(
+            name: "WorldGeographyArcadeTests",
+            dependencies: ["WorldGeographyArcade"]
         )
     ]
 )
