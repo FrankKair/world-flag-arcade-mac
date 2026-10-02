@@ -5,6 +5,10 @@ enum AnswerResult {
     case correct, wrong, none
 }
 
+enum RoundStage {
+    case flag, capital, finished
+}
+
 struct Round {
     let options: [Country]
     let answer: Country
@@ -17,7 +21,9 @@ final class Game {
     private(set) var score = 0
     private(set) var highScore = 0
     private(set) var currentRound: Round?
+    private(set) var stage: RoundStage = .finished
     private(set) var lastResult: AnswerResult = .none
+    private(set) var lastAcceptedCapital: String?
     private(set) var isComplete = false
 
     var totalCountries: Int { countries.count }
@@ -38,13 +44,14 @@ final class Game {
     }
 
     func nextRound() {
-        guard !isComplete else { return }
+        guard !isComplete, stage == .finished else { return }
         guard countries.count >= 4 else { return }
         let available = countries.filter { !seen.contains($0.code) }
         guard let answer = available.randomElement() else {
             isComplete = true
             currentRound = nil
             lastResult = .none
+            stage = .finished
             return
         }
 
@@ -53,11 +60,28 @@ final class Game {
 
         currentRound = Round(options: options, answer: answer)
         lastResult = .none
+        lastAcceptedCapital = nil
+        stage = .flag
     }
 
     func submit(code: String) {
-        guard lastResult == .none, let round = currentRound else { return }
+        guard stage == .flag, let round = currentRound else { return }
         if code == round.answer.code {
+            stage = .capital
+        } else {
+            score = 0
+            seen.removeAll()
+            lastResult = .wrong
+            stage = .finished
+        }
+    }
+
+    func submit(capital: String) {
+        guard stage == .capital, let round = currentRound,
+              !capital.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+
+        if CapitalAnswer.isCorrect(capital, for: round.answer) {
+            lastAcceptedCapital = capital.trimmingCharacters(in: .whitespacesAndNewlines)
             seen.insert(round.answer.code)
             score += 1
             highScore = max(highScore, score)
@@ -67,12 +91,14 @@ final class Game {
             seen.removeAll()
             lastResult = .wrong
         }
+        stage = .finished
     }
 
     func restart() {
         score = 0
         seen.removeAll()
         isComplete = false
+        stage = .finished
         nextRound()
     }
 }

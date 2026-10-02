@@ -4,6 +4,8 @@
 
 <img src=https://github.com/FrankKair/world-flag-arcade-mac/blob/master/assets/screenshot-swift-ui.png width=60% height=60%/>
 
+Choose the flag for each country, then type its capital to complete the round. Capital answers ignore case, accents, and punctuation; curated spellings and recognised capital roles are also accepted.
+
 ## Requirements
 
 - macOS 14 (Sonoma) or later

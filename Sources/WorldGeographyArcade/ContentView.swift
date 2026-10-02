@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var game = Game()
+    @State private var capitalInput = ""
+    @FocusState private var capitalIsFocused: Bool
 
     var body: some View {
         VStack(spacing: 28) {
@@ -13,7 +15,13 @@ struct ContentView: View {
                 completion
             } else if let round = game.currentRound {
                 question(round: round)
-                flagGrid(round: round)
+                if game.stage == .capital {
+                    capitalQuestion(round: round)
+                } else if game.stage == .flag {
+                    flagGrid(round: round)
+                } else {
+                    roundAnswer(round: round)
+                }
             }
 
             feedback
@@ -31,10 +39,10 @@ struct ContentView: View {
                 .font(.system(size: 64))
                 .foregroundStyle(.yellow)
 
-            Text("You got every flag!")
+            Text("You completed every round!")
                 .font(.largeTitle.bold())
 
-            Text("All \(game.totalCountries) countries correct. Well done!")
+            Text("All \(game.totalCountries) flags and capitals correct. Well done!")
                 .font(.title3)
                 .foregroundStyle(.secondary)
 
@@ -62,28 +70,68 @@ struct ContentView: View {
 
     private func question(round: Round) -> some View {
         VStack() {
-            Text("Which flag belongs to")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+            if game.stage != .finished {
+                Text(game.stage == .capital ? "What's the capital of" : "Which flag belongs to")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
 
             Text(round.answer.name)
                 .font(.largeTitle.bold())
-
-            Text(round.answer.capital)
-                .font(.subheadline)
-                .foregroundStyle(.tertiary)
         }
+    }
+
+    private func roundAnswer(round: Round) -> some View {
+        VStack(spacing: 10) {
+            Text(round.answer.flag)
+                .font(.system(size: 72))
+            Text("Listed capital: \(round.answer.capital)")
+                .font(.title2.bold())
+            if game.lastResult == .correct,
+               let accepted = game.lastAcceptedCapital,
+               accepted != round.answer.capital {
+                Text("Your answer, \(accepted), was accepted")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func capitalQuestion(round: Round) -> some View {
+        VStack(spacing: 18) {
+            Text(round.answer.flag)
+                .font(.system(size: 72))
+
+            TextField("Type the capital", text: $capitalInput)
+                .textFieldStyle(.roundedBorder)
+                .font(.title2)
+                .focused($capitalIsFocused)
+                .onSubmit(submitCapital)
+                .onAppear {
+                    // Wait until the new field is in the window before making it first responder.
+                    DispatchQueue.main.async {
+                        capitalIsFocused = true
+                    }
+                }
+                .onDisappear {
+                    capitalIsFocused = false
+                }
+
+            Button("Submit Capital", action: submitCapital)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(capitalInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .frame(maxWidth: 340)
     }
 
     private func flagGrid(round: Round) -> some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
             ForEach(round.options) { country in
                 Button {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        game.submit(code: country.code)
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                        withAnimation { game.nextRound() }
+                    game.submit(code: country.code)
+                    if game.stage == .finished {
+                        advanceAfterFeedback()
                     }
                 } label: {
                     Text(country.flag)
@@ -94,13 +142,9 @@ struct ContentView: View {
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(.ultraThinMaterial)
                         )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(borderColor(for: country.code), lineWidth: 3)
-                        )
                 }
                 .buttonStyle(.plain)
-                .disabled(game.lastResult != .none)
+                .disabled(game.stage != .flag)
             }
         }
     }
@@ -112,7 +156,7 @@ struct ContentView: View {
                     Label("Correct!", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 case .wrong:
-                    Label("Wrong -- score reset", systemImage: "xmark.circle.fill")
+                    Label("Wrong — score reset", systemImage: "xmark.circle.fill")
                         .foregroundStyle(.red)
                 case .none:
                     Text(" ")
@@ -124,16 +168,20 @@ struct ContentView: View {
 
     // MARK: - Helpers
 
-    private func borderColor(for code: String) -> Color {
-        guard game.lastResult != .none,
-              let round = game.currentRound else { return .clear }
+    private func submitCapital() {
+        guard game.stage == .capital else { return }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            game.submit(capital: capitalInput)
+        }
+        if game.stage == .finished {
+            advanceAfterFeedback()
+        }
+    }
 
-        if code == round.answer.code {
-            return .green
+    private func advanceAfterFeedback() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            capitalInput = ""
+            withAnimation { game.nextRound() }
         }
-        if game.lastResult == .wrong {
-            return .red.opacity(0.3)
-        }
-        return .clear
     }
 }
