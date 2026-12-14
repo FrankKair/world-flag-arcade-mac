@@ -15,11 +15,32 @@ struct Round {
 }
 
 @Observable
+final class HighScoreStore {
+    static let shared = HighScoreStore(defaults: .standard)
+
+    private let defaults: UserDefaults?
+    private let key = "highScore"
+    private(set) var best: Int
+
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults
+        best = defaults?.integer(forKey: key) ?? 0
+    }
+
+    func record(_ score: Int) {
+        guard score > best else { return }
+        best = score
+        defaults?.set(score, forKey: key)
+    }
+}
+
+@Observable
 final class Game {
     private var countries: [Country] = []
     private var seen: Set<String> = []
     private(set) var score = 0
-    private(set) var highScore = 0
+    private let highScores: HighScoreStore
+    var highScore: Int { highScores.best }
     private(set) var currentRound: Round?
     private(set) var stage: RoundStage = .finished
     private(set) var lastResult: AnswerResult = .none
@@ -28,7 +49,8 @@ final class Game {
 
     var totalCountries: Int { countries.count }
 
-    init() {
+    init(highScores: HighScoreStore = .shared) {
+        self.highScores = highScores
         loadCountries()
         nextRound()
     }
@@ -84,7 +106,7 @@ final class Game {
             lastAcceptedCapital = capital.trimmingCharacters(in: .whitespacesAndNewlines)
             seen.insert(round.answer.code)
             score += 1
-            highScore = max(highScore, score)
+            highScores.record(score)
             lastResult = .correct
         } else {
             score = 0

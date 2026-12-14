@@ -3,8 +3,33 @@ import XCTest
 @testable import WorldGeographyArcade
 
 final class GameTests: XCTestCase {
+    func testHighScoreIsSharedAndSurvivesRelaunch() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = HighScoreStore(defaults: defaults)
+        let game = Game(highScores: store)
+        let otherWindow = Game(highScores: store)
+        for _ in 0..<2 {
+            let answer = try XCTUnwrap(game.currentRound?.answer)
+            game.submit(code: answer.code)
+            game.submit(capital: answer.capital)
+            game.nextRound()
+        }
+        XCTAssertEqual(otherWindow.highScore, 2)
+        XCTAssertEqual(otherWindow.score, 0)
+
+        let answer = try XCTUnwrap(otherWindow.currentRound?.answer)
+        otherWindow.submit(code: answer.code)
+        otherWindow.submit(capital: answer.capital)
+        let freshGame = Game(highScores: HighScoreStore(defaults: defaults))
+        XCTAssertEqual(freshGame.highScore, 2)
+        XCTAssertEqual(freshGame.score, 0)
+    }
+
     func testEveryCountryIsAskedOnceAndGameFinishes() throws {
-        let game = Game()
+        let game = Game(highScores: HighScoreStore())
         var answers: Set<String> = []
 
         for expectedScore in 1...game.totalCountries {
@@ -38,7 +63,7 @@ final class GameTests: XCTestCase {
     }
 
     func testWrongAnswerResetsRunAndDuplicateSubmissionsAreIgnored() throws {
-        let game = Game()
+        let game = Game(highScores: HighScoreStore())
         let first = try XCTUnwrap(game.currentRound)
         game.submit(code: first.answer.code)
         game.submit(code: first.answer.code)
@@ -67,7 +92,7 @@ final class GameTests: XCTestCase {
     }
 
     func testWrongCapitalResetsRun() throws {
-        let game = Game()
+        let game = Game(highScores: HighScoreStore())
         let first = try XCTUnwrap(game.currentRound)
         game.submit(code: first.answer.code)
         game.submit(capital: first.answer.capital)
@@ -127,7 +152,7 @@ final class GameTests: XCTestCase {
     }
 
     func testAcceptedAlternativeCompletesCapitalRound() throws {
-        let game = Game()
+        let game = Game(highScores: HighScoreStore())
         for _ in 0..<game.totalCountries {
             let round = try XCTUnwrap(game.currentRound)
             game.submit(code: round.answer.code)
