@@ -56,7 +56,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack {
-            Label("\(game.score)", systemImage: "star.fill")
+            Label("\(game.score) / \(game.totalCountries)", systemImage: "star.fill")
                 .font(.title2.bold())
                 .foregroundStyle(.yellow)
 
