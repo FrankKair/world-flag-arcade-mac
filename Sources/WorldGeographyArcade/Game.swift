@@ -36,7 +36,7 @@ final class HighScoreStore {
 
 @Observable
 final class Game {
-    private var countries: [Country] = []
+    private let countries: [Country]
     private var seen: Set<String> = []
     private(set) var score = 0
     private let highScores: HighScoreStore
@@ -51,23 +51,28 @@ final class Game {
 
     init(highScores: HighScoreStore = .shared) {
         self.highScores = highScores
-        loadCountries()
+        countries = Self.loadCountries()
         nextRound()
     }
 
-    private func loadCountries() {
-        guard let url = Bundle.module.url(forResource: "countries", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode([Country].self, from: data)
-        else {
-            fatalError("Failed to load countries.json from bundle resources")
+    private static func loadCountries() -> [Country] {
+        guard let url = Bundle.module.url(forResource: "countries", withExtension: "json") else {
+            fatalError("Missing countries.json in \(Bundle.module.bundlePath)")
         }
-        countries = decoded
+        do {
+            let data = try Data(contentsOf: url)
+            let countries = try JSONDecoder().decode([Country].self, from: data)
+            guard countries.count >= 4 else {
+                fatalError("Expected at least 4 countries in \(url.path), found \(countries.count)")
+            }
+            return countries
+        } catch {
+            fatalError("Failed to load \(url.path): \(error)")
+        }
     }
 
     func nextRound() {
         guard !isComplete, stage == .finished else { return }
-        guard countries.count >= 4 else { return }
         let available = countries.filter { !seen.contains($0.code) }
         guard let answer = available.randomElement() else {
             isComplete = true
