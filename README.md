@@ -6,6 +6,8 @@
 
 Choose the flag for each country, then type its capital to complete the round. Capital answers ignore case, accents, and punctuation; curated spellings and recognised capital roles are also accepted.
 
+Click a flag or press **1–4** in reading order (top left to bottom right). Type the capital and press **Return** to submit.
+
 ## Requirements
 
 - macOS 14 (Sonoma) or later

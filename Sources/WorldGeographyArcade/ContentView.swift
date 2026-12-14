@@ -127,7 +127,8 @@ struct ContentView: View {
 
     private func flagGrid(round: Round) -> some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
-            ForEach(round.options) { country in
+            ForEach(Array(round.options.enumerated()), id: \.element.id) { index, country in
+                let shortcut = String(index + 1)
                 Button {
                     game.submit(code: country.code)
                     if game.stage == .finished {
@@ -142,8 +143,15 @@ struct ContentView: View {
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(.ultraThinMaterial)
                         )
+                        .overlay(alignment: .topLeading) {
+                            Text(shortcut)
+                                .font(.callout.monospacedDigit().bold())
+                                .foregroundStyle(.secondary)
+                                .padding(10)
+                        }
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(KeyEquivalent(Character(shortcut)), modifiers: [])
                 .disabled(game.stage != .flag)
             }
         }
