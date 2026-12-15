@@ -56,7 +56,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack {
-            Label("\(game.score)", systemImage: "star.fill")
+            Label("\(game.score) / \(game.totalCountries)", systemImage: "star.fill")
                 .font(.title2.bold())
                 .foregroundStyle(.yellow)
 
@@ -127,12 +127,10 @@ struct ContentView: View {
 
     private func flagGrid(round: Round) -> some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
-            ForEach(round.options) { country in
+            ForEach(Array(round.options.enumerated()), id: \.element.id) { index, country in
+                let shortcut = String(index + 1)
                 Button {
                     game.submit(code: country.code)
-                    if game.stage == .finished {
-                        advanceAfterFeedback()
-                    }
                 } label: {
                     Text(country.flag)
                         .font(.system(size: 64))
@@ -142,8 +140,15 @@ struct ContentView: View {
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(.ultraThinMaterial)
                         )
+                        .overlay(alignment: .topLeading) {
+                            Text(shortcut)
+                                .font(.callout.monospacedDigit().bold())
+                                .foregroundStyle(.secondary)
+                                .padding(10)
+                        }
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(KeyEquivalent(Character(shortcut)), modifiers: [])
                 .disabled(game.stage != .flag)
             }
         }
@@ -156,8 +161,14 @@ struct ContentView: View {
                     Label("Correct!", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 case .wrong:
-                    Label("Wrong — score reset", systemImage: "xmark.circle.fill")
-                        .foregroundStyle(.red)
+                    VStack(spacing: 12) {
+                        Label("Wrong — score reset", systemImage: "xmark.circle.fill")
+                            .foregroundStyle(.red)
+                        Button("Continue", action: advanceRound)
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .keyboardShortcut(.defaultAction)
+                    }
                 case .none:
                     Text(" ")
             }
@@ -173,15 +184,15 @@ struct ContentView: View {
         withAnimation(.easeInOut(duration: 0.25)) {
             game.submit(capital: capitalInput)
         }
-        if game.stage == .finished {
-            advanceAfterFeedback()
+        if game.lastResult == .correct {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                advanceRound()
+            }
         }
     }
 
-    private func advanceAfterFeedback() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-            capitalInput = ""
-            withAnimation { game.nextRound() }
-        }
+    private func advanceRound() {
+        capitalInput = ""
+        withAnimation { game.nextRound() }
     }
 }
