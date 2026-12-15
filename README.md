@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/FrankKair/world-flag-arcade-mac/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankKair/world-flag-arcade-mac/actions/workflows/ci.yml)
 
-<img src="assets/screenshot-swift-ui.png" width="60%" alt="World Flag Arcade flag selection screen"/>
+<img src="assets/screenshot.png" width="60%" alt="World Flag Arcade flag selection screen"/>
 
 Match all 197 countries with their flags and capitals in one uninterrupted streak to win.
 
